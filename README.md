@@ -7,7 +7,7 @@ version 0.1: return every value of every dataset in scope bit-exactly as the HDF
 C library's `SDreaddata` returns it, or an error that names the unsupported feature.
 This is a development target. [Tests](#tests) lists what the tests check today.
 
-hdfour is an independent project. It is not affiliated with, endorsed by or supported by The HDF Group or NASA. HDF is a trade mark of The HDF Group.
+hdfour is an independent project. It is not affiliated with, endorsed by or supported by The HDF Group or NASA. HDF is a trademark of The HDF Group.
 
 The reader is read-only. It returns raw stored values: it does not apply scale
 or offset and does not mask fill values. Data that was never written reads as
