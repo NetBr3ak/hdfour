@@ -13,6 +13,11 @@ The reader is read-only. It returns raw stored values: it does not apply scale
 or offset and does not mask fill values. Data that was never written reads as
 the fill value.
 
+![The browser inspector lists three datasets of a MODIS file and draws the vegetation index as a grey image](docs/inspector.png)
+
+The [browser inspector](demo/README.md) with the vegetation index (NDVI) from the
+MODIS product MOD13A2, processed by [NASA LP DAAC](https://doi.org/10.5067/MODIS/MOD13A2.006). The file stays in the browser.
+
 ## Install
 
 For Python, download the wheel for your platform from [v0.1.0](https://github.com/NetBr3ak/hdfour/releases/tag/v0.1.0) and install it with `python -m pip install ./filename.whl`, replacing the filename. For the browser, install the release tarball with `npm install ./hdfour-0.1.0.tgz`. These are release assets, not registry installs.

@@ -13,7 +13,7 @@ Open an HDF4 file with the file picker or drop it on the page.
 Use the dataset list to inspect metadata and preview a two-dimensional dataset.
 The page reads file bytes locally. It has no upload path, tracker, remote script
 or downloaded font. It fetches only its own JavaScript, CSS and WebAssembly.
-Hosting is not configured by this batch.
+The page is not hosted anywhere; run it from a clone.
 
 ## JavaScript API
 
