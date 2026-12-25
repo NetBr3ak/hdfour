@@ -1,13 +1,16 @@
 # hdfour
 
-Status: work in progress. [GitHub Releases](https://github.com/NetBr3ak/hdfour/releases) hosts downloads.
+hdfour reads HDF4 and HDF-EOS2 files, used for some NASA satellite data, without
+the HDF4 C library. It is written in Rust, with Python and WebAssembly bindings.
 
-hdfour reads HDF4 and HDF-EOS2 files without the HDF4 C library. The goal for
-version 0.1: return every value of every dataset in scope bit-exactly as the HDF4
-C library's `SDreaddata` returns it, or an error that names the unsupported feature.
-This is a development target. [Tests](#tests) lists what the tests check today.
+Status: work in progress. Version 0.1.0 is on
+[GitHub Releases](https://github.com/NetBr3ak/hdfour/releases), not on crates.io,
+PyPI or npm.
 
-hdfour is an independent project. It is not affiliated with, endorsed by or supported by The HDF Group or NASA. HDF is a trademark of The HDF Group.
+The goal is to return every value of every dataset in [scope](#scope) bit-exactly as
+the HDF4 C library's `SDreaddata` returns it, or an error that names the unsupported
+feature. Today the [tests](#tests) check this on 21 generated files and on two files from
+the HDF4 test suite that hold only unsupported data.
 
 The reader is read-only. It returns raw stored values: it does not apply scale
 or offset and does not mask fill values. Data that was never written reads as
@@ -20,52 +23,91 @@ MODIS product MOD13A2, processed by [NASA LP DAAC](https://doi.org/10.5067/MODIS
 
 ## Install
 
-For Python, download the wheel for your platform from [v0.1.0](https://github.com/NetBr3ak/hdfour/releases/tag/v0.1.0) and install it with `python -m pip install ./filename.whl`, replacing the filename. For the browser, install the release tarball with `npm install ./hdfour-0.1.0.tgz`. These are release assets, not registry installs.
+### Python
 
-To build from source, you need Rust 1.85 or later.
+You need Python 3.10 or later. The release has wheels for macOS 11 or later on
+ARM64 and for Linux on x86-64 with glibc 2.34 or later.
+
+```sh
+# macOS on ARM64
+python -m pip install https://github.com/NetBr3ak/hdfour/releases/download/v0.1.0/hdfour-0.1.0-cp310-abi3-macosx_11_0_arm64.whl
+
+# Linux on x86-64
+python -m pip install https://github.com/NetBr3ak/hdfour/releases/download/v0.1.0/hdfour-0.1.0-cp310-abi3-manylinux_2_34_x86_64.whl
+```
+
+On other systems, install Rust 1.85 or later and run `python -m pip install .` in
+a clone of this repository.
 
 ### Rust
 
-Add the core crate directly from GitHub:
+You need Rust 1.85 or later. Add the core crate from GitHub:
 
 ```sh
 cargo add hdfour --git https://github.com/NetBr3ak/hdfour.git --tag v0.1.0
 ```
 
-If you already have a checkout, use a path dependency:
-
-```toml
-[dependencies]
-hdfour = { path = "path/to/hdfour/crates/hdfour" }
-```
-
 The `parallel` feature is on by default. It reads the chunks of one dataset on
 several threads. The WebAssembly binding turns it off.
 
-### Python
+### JavaScript
 
-You need Python 3.10 or later. In a virtual environment at the repository root:
-
-```sh
-python -m pip install .
-```
-
-### WebAssembly
-
-You need the `wasm32-unknown-unknown` Rust target and
-`wasm-bindgen-cli` 0.2.130. From the repository root:
+The package is built for browsers and meant for use with a bundler. In Node.js, pass
+the bytes of `hdfour_wasm_bg.wasm` to `init`, as [demo/smoke.mjs](demo/smoke.mjs) does.
 
 ```sh
-sh demo/build.sh
+npm install https://github.com/NetBr3ak/hdfour/releases/download/v0.1.0/hdfour-0.1.0.tgz
 ```
 
-The script writes the module and its JavaScript glue to `demo/pkg/`.
+To build the module from source, you need the `wasm32-unknown-unknown` Rust target
+and `wasm-bindgen-cli` 0.2.130. Run `sh demo/build.sh` in the repository root. It
+writes the module and its JavaScript glue to `demo/pkg/`.
 
 ## Examples
 
-The Rust and Python examples read the committed fixture `fixtures/F01.hdf`.
+The Python and Rust examples read [fixtures/F01.hdf](fixtures/F01.hdf), a small test
+file from this repository.
 
-Rust:
+### Python
+
+```python
+import hdfour
+
+file = hdfour.open("fixtures/F01.hdf")
+dataset = file["i16"]
+print(dataset.shape)
+print(dataset.read())  # NumPy array, C order, native byte order
+```
+
+Output:
+
+```text
+[3, 5]
+[[-24867 -24604 -24341 -24078 -23815]
+ [-23552 -23289 -23026 -22763 -22500]
+ [-22237 -21974 -21711 -21448 -21185]]
+```
+
+To read two rows and three columns without requesting the whole array:
+
+```python
+tile = dataset.read_window(start=[1, 1], count=[2, 3])
+assert tile.shape == (2, 3)
+```
+
+`start` counts from zero. `count` gives the number of values on each axis,
+not the end position. This matches a unit-stride read with the HDF4 C library's
+[`SDreaddata`](https://support.hdfgroup.org/releases/hdf4/documentation/HDF4_Reference_Manual.pdf#page=134).
+Both lists must have one entry per dataset axis. A selection beyond an axis is
+an error. A zero count returns an empty result, provided the other coordinates
+are in range.
+Plain arrays need only the selected bytes. Chunked arrays need the chunk table
+and the chunks that overlap the selection. Linked storage and standalone
+compressed streams may still need a full read. File limits still apply.
+
+More in [docs/python.md](docs/python.md).
+
+### Rust
 
 ```rust
 fn main() -> hdfour::Result<()> {
@@ -77,7 +119,9 @@ fn main() -> hdfour::Result<()> {
 }
 ```
 
-To print all metadata of a file: `cargo run -p hdfour --example ls -- fixtures/F01.hdf`.
+To print all metadata of a file, run
+`cargo run -p hdfour --example ls -- fixtures/F01.hdf` in a clone.
+To read part of a dataset, use `file.read_window(dataset, &[1, 1], &[2, 3])?`.
 
 `File::byte_len(dataset)` validates a dataset and returns its array size in bytes.
 `File::read_into(dataset, output)` reads into an exact-length byte buffer in C order and native byte order.
@@ -97,43 +141,10 @@ fn main() -> hdfour::Result<()> {
 `read_into` rejects a shorter or longer buffer. Use `byte_len` to apply the
 file's limits before allocating; the byte buffer is not a typed Rust array.
 
-Python:
-
-```python
-import hdfour
-
-file = hdfour.open("fixtures/F01.hdf")
-dataset = file["i16"]
-print(dataset.shape)  # [3, 5]
-values = dataset.read()  # NumPy array, C order, native byte order
-```
-
-To read two rows and three columns without requesting the whole array:
-
-```python
-tile = dataset.read_window(start=[1, 1], count=[2, 3])
-assert tile.shape == (2, 3)
-```
-
-In Rust, use `file.read_window(dataset, &[1, 1], &[2, 3])?`. In JavaScript,
-`file.readWindow(index, [1, 1], [2, 3])` returns a flat typed array in row order.
-
-`start` counts from zero. `count` gives the number of values on each axis,
-not the end position. This matches a unit-stride read with the HDF4 C library's
-[`SDreaddata`](https://support.hdfgroup.org/releases/hdf4/documentation/HDF4_Reference_Manual.pdf#page=134).
-Both lists must have one entry per dataset axis. A selection beyond an axis is
-an error. A zero count returns an empty result, provided the other coordinates
-are in range.
-Plain arrays need only the selected bytes. Chunked arrays need the chunk table
-and the chunks that overlap the selection. Linked storage and standalone
-compressed streams may still need a full read. File limits still apply.
-
-More in [docs/python.md](docs/python.md).
-
-JavaScript, with the module from `sh demo/build.sh`:
+### JavaScript
 
 ```js
-import init, { File } from './pkg/hdfour_wasm.js';
+import init, { File } from 'hdfour';
 
 await init();
 const file = File.fromBytes(bytes); // bytes: a Uint8Array with the file contents
@@ -144,6 +155,9 @@ try {
   file.free();
 }
 ```
+
+`file.readWindow(index, [1, 1], [2, 3])` returns part of a dataset as a flat typed
+array in row order.
 
 ## Scope
 
@@ -181,7 +195,7 @@ The reader does not compute projections or coordinates.
 The table in [docs/format-coverage.md](docs/format-coverage.md) maps each feature
 to the fixture that tests it.
 
-## Limits
+## Resource limits
 
 Every file is read under resource limits. A file over a limit gives a
 `LimitExceeded` error. The Rust `Limits` defaults:
@@ -223,11 +237,12 @@ with `libgdal-hdf4`. Speed comes from hyperfine: 3 warm-ups and 20 runs of one
 read script per reader. Memory is the median peak RSS of 5 runs. Each reader must
 first match the C library's golden bytes.
 
-The latest measured run: 2026-11-14, revision `6a1a31e`, hdfour 0.1.0, pyhdf
+Measured by the author on 14 November 2026: revision `6a1a31e`, hdfour 0.1.0, pyhdf
 0.11.7 (HDF4 4.2.15), GDAL 3.13.2, hyperfine 2.0.0, Python 3.12.16, Linux x86_64,
 Intel Core i5-8350U, 16 GB of memory, an otherwise idle machine. Each time is the
 median of 20 runs; each memory figure is the median peak RSS of 5 runs (GNU time,
-KiB divided by 1024).
+KiB divided by 1024). `chunked.hdf` and `contiguous.hdf` were generated for this
+benchmark; R01 is a real MODIS file.
 
 | File | Reader | Median time | Median peak RSS |
 |---|---|---:|---:|
@@ -248,12 +263,9 @@ In this run hdfour reads both generated files in less time than pyhdf: the chunk
 file in 9 percent less with one thread and 33 percent less with all threads, the
 contiguous file in 21 percent less. On R01 the two are level. The `parallel`
 feature shortened the chunked read by 26 percent. hdfour's peak memory is close to
-pyhdf's and less than half of GDAL's. Two earlier runs on the same machine measured
-0.662 s (revision `3708d41`) and 0.374 s (`026a6b9`) on the chunked file, and
-0.370 s and 0.326 s on the contiguous file, for hdfour with one thread; the fill of
-the output, the byte swap and the allocation of the output changed between them.
-These figures describe one machine and three files. The method is in
-[bench/README.md](bench/README.md).
+pyhdf's and less than half of GDAL's.
+These figures describe one machine and three files. The raw result file is not in
+the repository. The method is in [bench/README.md](bench/README.md).
 
 ## Tests
 
@@ -291,6 +303,9 @@ The format layouts follow the HDF4 C sources. R02 and R03 are test files from th
 HDF4 source tree. [NOTICE](NOTICE) carries their licence. The reader depends on
 the Rust crates miniz_oxide and bytemuck. The bindings use PyO3, rust-numpy,
 wasm-bindgen and js-sys.
+
+hdfour is an independent project. It is not affiliated with, endorsed by or supported
+by The HDF Group or NASA. HDF is a trademark of The HDF Group.
 
 ## Licence
 

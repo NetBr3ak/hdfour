@@ -38,7 +38,7 @@ requires `HDFOUR_BENCH_SERIAL_PYTHON` and `HDFOUR_BENCH_SERIAL_MANIFEST`.
 
 `--idle-machine` asserts that the machine is idle. Do not use it on a shared,
 busy runner. The harness does not acquire exclusive use itself. This command
-requires the B7 Python binding; the smoke check does not substitute its Rust
+requires the Python binding; the smoke check does not substitute its Rust
 process for a Python timing. Every reader must first match dataset count,
 shape, type and C golden bytes. Names are also checked where the API exposes
 them. R01 bytes come from `fixtures/c/sdsdump.c`.
@@ -106,7 +106,7 @@ Install the parallel wheel in the environment selected by `HDFOUR_BENCH_PYTHON`.
 Install the serial wheel in a second environment with NumPy. Set
 `HDFOUR_BENCH_SERIAL_PYTHON` to that environment's absolute Python path and
 `HDFOUR_BENCH_SERIAL_MANIFEST` to `bench/.build/serial-wheel/build.json`.
-The serial environment does not need the rival readers. Preserve both manifests
+The serial environment does not need pyhdf or GDAL. Preserve both manifests
 with the measurement result. They are build records, not signed attestations;
 the source exporter and compiler remain trusted.
 
@@ -121,8 +121,8 @@ The equivalent direct measurement command is:
     --serial-manifest "$HDFOUR_BENCH_SERIAL_MANIFEST"
 ```
 
-Run the Apple measurement at night with other applications closed. Linux mock
-tests cover macOS command construction and unit conversion, not Apple timing
+Close other applications before a macOS measurement. Linux mock
+tests cover macOS command construction and unit conversion, not macOS timing
 results.
 
 ## Assembly inspection

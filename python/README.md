@@ -1,6 +1,7 @@
 # Python API
 
-Build the extension in an active virtual environment with `maturin develop`.
+To install a release wheel, see the [main README](../README.md#install). To build
+the extension for development, run `maturin develop` in an active virtual environment.
 The build backend is pinned in [pyproject.toml](../pyproject.toml).
 
 ```python

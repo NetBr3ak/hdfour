@@ -1,6 +1,6 @@
 # Python API
 
-The `hdfour` package needs Python 3.10 or later and NumPy. Build it from source
+The `hdfour` package needs Python 3.10 or later and NumPy. Install it
 as described in the [README](../README.md#install). The type stub is
 [python/hdfour/__init__.pyi](../python/hdfour/__init__.pyi).
 
