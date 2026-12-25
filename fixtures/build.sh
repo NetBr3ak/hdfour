@@ -7,7 +7,9 @@ prefix="$store/env"
 export MAMBA_ROOT_PREFIX="$store/mamba"
 mkdir -p "$store" fixtures/.build
 if [ ! -x "$manager" ]; then
-    curl -fsSL https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-0/micromamba-linux-64 -o "$manager.download"
+    # The loose binary on the GitHub release was replaced on 2026-12-18 and no longer matches the pin.
+    # The conda-forge package of the same build still holds the pinned file.
+    curl -fsSL https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-0.tar.bz2 | tar -xjOf - bin/micromamba > "$manager.download"
     printf '%s  %s\n' 701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd "$manager.download" | sha256sum -c -
     chmod +x "$manager.download"
     mv "$manager.download" "$manager"
