@@ -56,8 +56,10 @@ The package is built for browsers and meant for use with a bundler. In Node.js, 
 the bytes of `hdfour_wasm_bg.wasm` to `init`, as [demo/smoke.mjs](demo/smoke.mjs) does.
 
 ```sh
-npm install https://github.com/NetBr3ak/hdfour/releases/download/v0.1.0/hdfour-0.1.0.tgz
+npm install --allow-remote=root https://github.com/NetBr3ak/hdfour/releases/download/v0.1.0/hdfour-0.1.0.tgz
 ```
+
+npm 12 refuses packages from an address without `--allow-remote=root`.
 
 To build the module from source, you need the `wasm32-unknown-unknown` Rust target
 and `wasm-bindgen-cli` 0.2.130. Run `sh demo/build.sh` in the repository root. It
@@ -120,7 +122,8 @@ fn main() -> hdfour::Result<()> {
 ```
 
 To print all metadata of a file, run
-`cargo run -p hdfour --example ls -- fixtures/F01.hdf` in a clone.
+`cargo run -p hdfour --example ls -- fixtures/F01.hdf` in a clone. Examples and tests
+in a clone need Rust 1.88 or later.
 To read part of a dataset, use `file.read_window(dataset, &[1, 1], &[2, 3])?`.
 
 `File::byte_len(dataset)` validates a dataset and returns its array size in bytes.
